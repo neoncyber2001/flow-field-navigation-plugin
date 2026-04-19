@@ -1,0 +1,7 @@
+[gd_resource type="AtlasTexture" format=3 uid="uid://b4wkc8y4qfvg7"]
+
+[ext_resource type="Texture2D" uid="uid://bsc6w5lyvehbg" path="res://addons/flowfieldnavigation/Examples/TileMap.png" id="1_psa6c"]
+
+[resource]
+atlas = ExtResource("1_psa6c")
+region = Rect2(0, 128, 64, 64)
