@@ -1,3 +1,9 @@
+# Ignore everything but the plugin being developed
+/*
+!/addons/
+/addons/*
+!/addons/flowfieldnavigation/
+
 # Godot 4+ specific ignores
 .godot/
 .nomedia
@@ -7,6 +13,10 @@
 export.cfg
 export_credentials.cfg
 *.tmp
+/android/
+*.log
+*.import
+/tmp/
 
 # Imported translations (automatically generated from CSV files)
 *.translation
