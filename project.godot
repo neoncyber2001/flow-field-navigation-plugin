@@ -14,6 +14,10 @@ config/name="FlowFieldNavigation"
 config/features=PackedStringArray("4.6", "Mobile")
 config/icon="res://icon.svg"
 
+[dotnet]
+
+project/assembly_name="FlowFieldNavigation"
+
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/flowfieldnavigation/plugin.cfg")
