@@ -66,6 +66,7 @@ var IsNavigationReady=false
 signal _flow_field_updated
 
 var _data_mutex:Mutex
+var _sp_mutex:Mutex
 var _worker_thread:Thread
 var _data:FlowFieldData = FlowFieldData.new()
 
@@ -87,11 +88,15 @@ func _generate_flow_field():
 	# FlowField and Distance Grids are reset and copied to the ShadowData variable. This will reduce
 	# mutex blocking when threading is implimented
 	# TODO: Implement generation in background thread.
+	_data_mutex.lock()
 	var _shadow_data:FlowFieldData = ResetGrids(_data)
+	_data_mutex.unlock()
+	_sp_mutex.lock()
 	var st=_startPoint
+	_sp_mutex.unlock()
 	# Check to see if the target node is inside a wall.
 	if _shadow_data.WallDict[st]:
-		_flow_field_updated.emit(_shadow_data)
+		call_thread_safe("_on_flow_field_update", _shadow_data)
 		push_warning("Can not calculate flow field: Start Point is inside wall!")
 		return
 	var TileQueue:Array[Vector2i]=[]
@@ -148,19 +153,27 @@ func _generate_flow_field():
 	#store the max distance value calculated
 	_shadow_data.MaxDistance=MDist
 	#pass compleeted data via the _flow_field_updated signal
-	_flow_field_updated.emit(_shadow_data)
+	call_thread_safe("_on_flow_field_update", _shadow_data)
 	
 func _ready() -> void:
 	#internally connect _flow_field_updated signal
+	_sp_mutex=Mutex.new()
 	_flow_field_updated.connect(_on_flow_field_update)
-	#_worker_thread = Thread.new()
+	_worker_thread = Thread.new()
+	_data_mutex = Mutex.new()
 	#calculate information from TileMapLayers
 	_update_tilemaps()
 	#initialize data object
+	_data_mutex.lock()
 	_data = _initialize_grids()
+	_data_mutex.unlock()
 
 func _on_flow_field_update(dta:FlowFieldData):
+	_worker_thread.wait_to_finish()
+	_worker_thread=null
+	_data_mutex.lock()
 	_data = FlowFieldData.Duplicate(dta)
+	_data_mutex.unlock()
 	_has_changed=true
 	if not IsNavigationReady:
 		IsNavigationReady = true
@@ -264,8 +277,17 @@ func _draw() -> void:
 
 ## Call this member when you want to recalculate the flow field during runtime.
 func on_update_requested():
+	_sp_mutex.lock()
 	_startPoint = _pix_to_tiles(Target.global_position)
-	_generate_flow_field()
+	_sp_mutex.unlock()
+	if _worker_thread and _worker_thread.is_alive():
+		_worker_thread.wait_to_finish()
+		_worker_thread=null
+	elif _worker_thread and not _worker_thread.is_alive():
+		_worker_thread=null
+	_worker_thread = Thread.new()
+	_worker_thread.start(_generate_flow_field,Thread.PRIORITY_NORMAL)
+	
 
 ## helper function converts in viewport pixels to Tiles/Cells
 func _pix_to_tiles(location:Vector2)->Vector2i:
@@ -276,10 +298,15 @@ func _pix_to_tiles(location:Vector2)->Vector2i:
 func GetDirectionFrom(position:Vector2)->Vector2:
 	if IsNavigationReady:
 		var pos:Vector2i = _pix_to_tiles(position)
-		if _data.WallDict[pos]:
+		_data_mutex.lock()
+		var inWall = _data.WallDict[pos]
+		_data_mutex.unlock()
+		if inWall:
 			push_warning("Can not get flow vector from within a wall tile.")
 			return Vector2.ZERO
+		_data_mutex.lock()
 		var out = _data.FlowFieldDict[pos]
+		_data_mutex.unlock()
 		return out
 	else:
 		return Vector2.ZERO
