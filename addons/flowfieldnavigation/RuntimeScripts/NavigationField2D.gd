@@ -89,10 +89,8 @@ func _generate_flow_field_btn():
 	_sp_mutex.lock()
 	_startPoint = _pix_to_tiles(Target.global_position)
 	_sp_mutex.unlock()
-	if _worker_thread and _worker_thread.is_alive():
+	if _worker_thread!=null and _worker_thread.is_started():
 		_worker_thread.wait_to_finish()
-		_worker_thread=null
-	elif _worker_thread:
 		_worker_thread=null
 	_worker_thread=Thread.new()
 	_worker_thread.start(_generate_flow_field,Thread.PRIORITY_NORMAL)
@@ -184,8 +182,9 @@ func _ready() -> void:
 	_data_mutex.unlock()
 
 func _on_flow_field_update(dta:FlowFieldData):
-	_worker_thread.wait_to_finish()
-	_worker_thread=null
+	if _worker_thread!=null and _worker_thread.is_started():
+		_worker_thread.wait_to_finish()
+		_worker_thread=null
 	_data_mutex.lock()
 	_data = FlowFieldData.Duplicate(dta)
 	_data_mutex.unlock()
@@ -198,7 +197,7 @@ func _initialize_grids()->FlowFieldData:
 	var ffd = FlowFieldData.new()
 	for y in range(0, GridRect.size.y):
 		for x in range(0,GridRect.size.x):
-			var coords = GridRect.position +Vector2i(x,y)
+			var coords = GridRect.position+Vector2i(x,y)
 			ffd.FlowFieldDict[coords] = Vector2.ZERO
 			ffd.DistanceFieldDict[coords] = -1
 			var isWall:bool =false
@@ -207,6 +206,8 @@ func _initialize_grids()->FlowFieldData:
 					if layer.get_cell_tile_data(coords).get_collision_polygons_count(0)>0:
 						isWall=true
 						break
+				else:
+					push_warning(str(coords) + "not found in TileMapLayer")
 			ffd.WallDict[coords] = isWall
 			if UseCustomCostData:
 				#todo
@@ -274,7 +275,7 @@ func _draw() -> void:
 	if Engine.is_editor_hint() and DrawDebug:
 		for y in range(0, GridRect.size.y):
 			for x in range(0, GridRect.size.x):
-				var cellrect := Rect2(Vector2i(GridRect.position)+Vector2i(x,y)*TileSize,TileSize)
+				var cellrect := Rect2(Vector2i((GridRect.position)+Vector2i(x,y))*TileSize,TileSize)
 				var coords:Vector2i=GridRect.position+Vector2i(x,y)
 				if len(_data.WallDict.keys())>0 and _data.WallDict[coords]:
 					draw_rect(cellrect, Color(1,0,0,0.25),true,0,false)
@@ -296,10 +297,8 @@ func on_update_requested():
 	_sp_mutex.lock()
 	_startPoint = _pix_to_tiles(Target.global_position)
 	_sp_mutex.unlock()
-	if _worker_thread and _worker_thread.is_alive():
+	if _worker_thread!=null and _worker_thread.is_started():
 		_worker_thread.wait_to_finish()
-		_worker_thread=null
-	elif _worker_thread and not _worker_thread.is_alive():
 		_worker_thread=null
 	_worker_thread = Thread.new()
 	_worker_thread.start(_generate_flow_field,Thread.PRIORITY_NORMAL)
