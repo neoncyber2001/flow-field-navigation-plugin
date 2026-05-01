@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://bncpboixuhvj8"]
+
+[ext_resource type="Texture2D" uid="uid://bg2wya1gkyqtp" path="res://addons/flowfieldnavigation/Examples/Target.tres" id="1_8y1rb"]
+[ext_resource type="Script" uid="uid://c1lsy37j3ykfu" path="res://addons/flowfieldnavigation/Examples/target_body.gd" id="1_g84w5"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_g84w5"]
+radius = 27.89265
+
+[node name="TargetBody" type="CharacterBody2D" unique_id=1629265758]
+slide_on_ceiling = false
+script = ExtResource("1_g84w5")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=114840713]
+shape = SubResource("CircleShape2D_g84w5")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=2036534940]
+texture = ExtResource("1_8y1rb")

@@ -3,58 +3,20 @@
 [ext_resource type="Script" uid="uid://c6jdcehsos6hg" path="res://addons/flowfieldnavigation/Examples/TestScene.gd" id="1_h6qyf"]
 [ext_resource type="Script" uid="uid://cr6t5i57yaqlj" path="res://addons/flowfieldnavigation/RuntimeScripts/NavigationField2D.gd" id="1_hmcff"]
 [ext_resource type="TileSet" uid="uid://g5kylq723hmv" path="res://addons/flowfieldnavigation/Examples/ExampleTileSet.tres" id="2_m5xxv"]
-[ext_resource type="Texture2D" uid="uid://bg2wya1gkyqtp" path="res://addons/flowfieldnavigation/Examples/Target.tres" id="3_4h560"]
 [ext_resource type="Script" uid="uid://dnic26lhyl0gb" path="res://addons/flowfieldnavigation/Examples/example_agent.gd" id="4_finqh"]
+[ext_resource type="PackedScene" uid="uid://bncpboixuhvj8" path="res://addons/flowfieldnavigation/Examples/target_body.tscn" id="4_h6qyf"]
 [ext_resource type="Script" uid="uid://c8tfpwh5atx60" path="res://addons/flowfieldnavigation/RuntimeScripts/FlowFieldAgent.gd" id="5_iqk1x"]
 [ext_resource type="Texture2D" uid="uid://b4wkc8y4qfvg7" path="res://addons/flowfieldnavigation/Examples/AgentTex.tres" id="6_iqk1x"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_4h560"]
 radius = 20.0
 
-[sub_resource type="Animation" id="Animation_iqk1x"]
-length = 0.001
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("TargetSprite:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [Vector2(2469.0198, 1126.2747)]
-}
-
-[sub_resource type="Animation" id="Animation_h6qyf"]
-resource_name = "SpriteMover"
-length = 30.0
-loop_mode = 1
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("TargetSprite:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 3.08, 6.05, 9.001738, 12.071737, 14.500323, 16.996801, 20, 22.003792),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
-"update": 0,
-"values": [Vector2(2469.0198, 1126.2747), Vector2(1760, 1248), Vector2(1888, 544), Vector2(3040, 480), Vector2(2848, 992), Vector2(2019, 818), Vector2(1398, 854), Vector2(384, 862), Vector2(368, 1189)]
-}
-
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_ixrhb"]
-_data = {
-&"RESET": SubResource("Animation_iqk1x"),
-&"SpriteMover": SubResource("Animation_h6qyf")
-}
-
 [node name="FlowFieldTestScene" type="Node2D" unique_id=401741056]
 script = ExtResource("1_h6qyf")
 
 [node name="NavigationField2D" type="Node2D" parent="." unique_id=764764884 node_paths=PackedStringArray("Target")]
 script = ExtResource("1_hmcff")
-Target = NodePath("../TargetSprite")
+Target = NodePath("../TargetBody")
 GridSize = Vector2i(54, 27)
 GridRect = Rect2i(-2, -2, 105, 52)
 DrawDebug = true
@@ -66,19 +28,17 @@ tile_map_data = PackedByteArray("AAARAAkAAAABAAEAAAARAAgAAAABAAEAAAARAAcAAAABAAE
 tile_set = ExtResource("2_m5xxv")
 
 [node name="Timer" type="Timer" parent="NavigationField2D" unique_id=1767035886]
-wait_time = 0.25
+wait_time = 0.5
 autostart = true
 
-[node name="Camera2D" type="Camera2D" parent="." unique_id=1465170281]
-anchor_mode = 0
-zoom = Vector2(0.3, 0.3)
+[node name="TargetBody" parent="." unique_id=1629265758 instance=ExtResource("4_h6qyf")]
+position = Vector2(4496, 1512)
 
-[node name="TargetSprite" type="Sprite2D" parent="." unique_id=513913288]
-position = Vector2(2469.0198, 1126.2747)
-texture = ExtResource("3_4h560")
+[node name="Camera2D" type="Camera2D" parent="TargetBody" unique_id=1465170281]
+position_smoothing_enabled = true
 
 [node name="ExampleAgent" type="CharacterBody2D" parent="." unique_id=850342107 node_paths=PackedStringArray("NavAgent")]
-position = Vector2(544, 480)
+position = Vector2(2018, 600)
 motion_mode = 1
 script = ExtResource("4_finqh")
 NavAgent = NodePath("FlowFieldAgent")
@@ -247,8 +207,157 @@ metadata/_custom_type_script = "uid://c8tfpwh5atx60"
 [node name="Sprite2D" type="Sprite2D" parent="ExampleAgent10" unique_id=432740407]
 texture = ExtResource("6_iqk1x")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1389367863]
-libraries/ = SubResource("AnimationLibrary_ixrhb")
-autoplay = &"SpriteMover"
+[node name="ExampleAgent11" type="CharacterBody2D" parent="." unique_id=769038294 node_paths=PackedStringArray("NavAgent")]
+position = Vector2(5058, 296)
+motion_mode = 1
+script = ExtResource("4_finqh")
+NavAgent = NodePath("FlowFieldAgent")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ExampleAgent11" unique_id=557518376]
+shape = SubResource("CircleShape2D_4h560")
+
+[node name="FlowFieldAgent" type="Node2D" parent="ExampleAgent11" unique_id=158232423 node_paths=PackedStringArray("FlowField")]
+script = ExtResource("5_iqk1x")
+FlowField = NodePath("../../NavigationField2D")
+metadata/_custom_type_script = "uid://c8tfpwh5atx60"
+
+[node name="Sprite2D" type="Sprite2D" parent="ExampleAgent11" unique_id=222769593]
+texture = ExtResource("6_iqk1x")
+
+[node name="ExampleAgent12" type="CharacterBody2D" parent="." unique_id=473479587 node_paths=PackedStringArray("NavAgent")]
+position = Vector2(5087, 1697)
+motion_mode = 1
+script = ExtResource("4_finqh")
+NavAgent = NodePath("FlowFieldAgent")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ExampleAgent12" unique_id=92323085]
+shape = SubResource("CircleShape2D_4h560")
+
+[node name="FlowFieldAgent" type="Node2D" parent="ExampleAgent12" unique_id=77351775 node_paths=PackedStringArray("FlowField")]
+script = ExtResource("5_iqk1x")
+FlowField = NodePath("../../NavigationField2D")
+metadata/_custom_type_script = "uid://c8tfpwh5atx60"
+
+[node name="Sprite2D" type="Sprite2D" parent="ExampleAgent12" unique_id=352158894]
+texture = ExtResource("6_iqk1x")
+
+[node name="ExampleAgent13" type="CharacterBody2D" parent="." unique_id=1692635088 node_paths=PackedStringArray("NavAgent")]
+position = Vector2(4784, 2710)
+motion_mode = 1
+script = ExtResource("4_finqh")
+NavAgent = NodePath("FlowFieldAgent")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ExampleAgent13" unique_id=870336864]
+shape = SubResource("CircleShape2D_4h560")
+
+[node name="FlowFieldAgent" type="Node2D" parent="ExampleAgent13" unique_id=368154818 node_paths=PackedStringArray("FlowField")]
+script = ExtResource("5_iqk1x")
+FlowField = NodePath("../../NavigationField2D")
+metadata/_custom_type_script = "uid://c8tfpwh5atx60"
+
+[node name="Sprite2D" type="Sprite2D" parent="ExampleAgent13" unique_id=536137465]
+texture = ExtResource("6_iqk1x")
+
+[node name="ExampleAgent14" type="CharacterBody2D" parent="." unique_id=96607986 node_paths=PackedStringArray("NavAgent")]
+position = Vector2(4228, 719)
+motion_mode = 1
+script = ExtResource("4_finqh")
+NavAgent = NodePath("FlowFieldAgent")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ExampleAgent14" unique_id=1739597729]
+shape = SubResource("CircleShape2D_4h560")
+
+[node name="FlowFieldAgent" type="Node2D" parent="ExampleAgent14" unique_id=1006819427 node_paths=PackedStringArray("FlowField")]
+script = ExtResource("5_iqk1x")
+FlowField = NodePath("../../NavigationField2D")
+metadata/_custom_type_script = "uid://c8tfpwh5atx60"
+
+[node name="Sprite2D" type="Sprite2D" parent="ExampleAgent14" unique_id=1576787465]
+texture = ExtResource("6_iqk1x")
+
+[node name="ExampleAgent15" type="CharacterBody2D" parent="." unique_id=1902620830 node_paths=PackedStringArray("NavAgent")]
+position = Vector2(1282, 2221)
+motion_mode = 1
+script = ExtResource("4_finqh")
+NavAgent = NodePath("FlowFieldAgent")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ExampleAgent15" unique_id=2002835798]
+shape = SubResource("CircleShape2D_4h560")
+
+[node name="FlowFieldAgent" type="Node2D" parent="ExampleAgent15" unique_id=1741686219 node_paths=PackedStringArray("FlowField")]
+script = ExtResource("5_iqk1x")
+FlowField = NodePath("../../NavigationField2D")
+metadata/_custom_type_script = "uid://c8tfpwh5atx60"
+
+[node name="Sprite2D" type="Sprite2D" parent="ExampleAgent15" unique_id=1920313851]
+texture = ExtResource("6_iqk1x")
+
+[node name="ExampleAgent16" type="CharacterBody2D" parent="." unique_id=1659908680 node_paths=PackedStringArray("NavAgent")]
+position = Vector2(3275, 2825)
+motion_mode = 1
+script = ExtResource("4_finqh")
+NavAgent = NodePath("FlowFieldAgent")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ExampleAgent16" unique_id=6584579]
+shape = SubResource("CircleShape2D_4h560")
+
+[node name="FlowFieldAgent" type="Node2D" parent="ExampleAgent16" unique_id=760244728 node_paths=PackedStringArray("FlowField")]
+script = ExtResource("5_iqk1x")
+FlowField = NodePath("../../NavigationField2D")
+metadata/_custom_type_script = "uid://c8tfpwh5atx60"
+
+[node name="Sprite2D" type="Sprite2D" parent="ExampleAgent16" unique_id=1115332110]
+texture = ExtResource("6_iqk1x")
+
+[node name="ExampleAgent17" type="CharacterBody2D" parent="." unique_id=1969842745 node_paths=PackedStringArray("NavAgent")]
+position = Vector2(6138, 2060)
+motion_mode = 1
+script = ExtResource("4_finqh")
+NavAgent = NodePath("FlowFieldAgent")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ExampleAgent17" unique_id=1811923915]
+shape = SubResource("CircleShape2D_4h560")
+
+[node name="FlowFieldAgent" type="Node2D" parent="ExampleAgent17" unique_id=2042434516 node_paths=PackedStringArray("FlowField")]
+script = ExtResource("5_iqk1x")
+FlowField = NodePath("../../NavigationField2D")
+metadata/_custom_type_script = "uid://c8tfpwh5atx60"
+
+[node name="Sprite2D" type="Sprite2D" parent="ExampleAgent17" unique_id=597121977]
+texture = ExtResource("6_iqk1x")
+
+[node name="ExampleAgent18" type="CharacterBody2D" parent="." unique_id=1275616981 node_paths=PackedStringArray("NavAgent")]
+position = Vector2(3363, 1644)
+motion_mode = 1
+script = ExtResource("4_finqh")
+NavAgent = NodePath("FlowFieldAgent")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ExampleAgent18" unique_id=14780163]
+shape = SubResource("CircleShape2D_4h560")
+
+[node name="FlowFieldAgent" type="Node2D" parent="ExampleAgent18" unique_id=1211626162 node_paths=PackedStringArray("FlowField")]
+script = ExtResource("5_iqk1x")
+FlowField = NodePath("../../NavigationField2D")
+metadata/_custom_type_script = "uid://c8tfpwh5atx60"
+
+[node name="Sprite2D" type="Sprite2D" parent="ExampleAgent18" unique_id=1702818544]
+texture = ExtResource("6_iqk1x")
+
+[node name="ExampleAgent19" type="CharacterBody2D" parent="." unique_id=1447925813 node_paths=PackedStringArray("NavAgent")]
+position = Vector2(5961, 656)
+motion_mode = 1
+script = ExtResource("4_finqh")
+NavAgent = NodePath("FlowFieldAgent")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ExampleAgent19" unique_id=570634421]
+shape = SubResource("CircleShape2D_4h560")
+
+[node name="FlowFieldAgent" type="Node2D" parent="ExampleAgent19" unique_id=1483172060 node_paths=PackedStringArray("FlowField")]
+script = ExtResource("5_iqk1x")
+FlowField = NodePath("../../NavigationField2D")
+metadata/_custom_type_script = "uid://c8tfpwh5atx60"
+
+[node name="Sprite2D" type="Sprite2D" parent="ExampleAgent19" unique_id=629087797]
+texture = ExtResource("6_iqk1x")
 
 [connection signal="timeout" from="NavigationField2D/Timer" to="NavigationField2D" method="on_update_requested"]

@@ -313,15 +313,11 @@ func _pix_to_tiles(location:Vector2)->Vector2i:
 func GetDirectionFrom(position:Vector2)->Vector2:
 	if IsNavigationReady:
 		var pos:Vector2i = _pix_to_tiles(position)
-		_data_mutex.lock()
 		var inWall = _data.WallDict[pos]
-		_data_mutex.unlock()
 		if inWall:
 			push_warning("Can not get flow vector from within a wall tile.")
 			return Vector2.ZERO
-		_data_mutex.lock()
 		var out = _data.FlowFieldDict[pos]
-		_data_mutex.unlock()
 		return out
 	else:
 		return Vector2.ZERO
