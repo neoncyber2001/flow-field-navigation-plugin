@@ -10,7 +10,7 @@ extends Node2D
 ## will be considdered "Walls" and flow will be directed around them.
 
 
-const WallAvoidanceValue:int = 2
+const WallAvoidanceValue:int = 3
 
 const DebugFont:Font = preload("res://addons/flowfieldnavigation/Hack-Regular.ttf")
 
@@ -43,6 +43,7 @@ var IsNavigationReady=false
 
 ## Size of the NavigationField2D in Cells. NOTE: This is not affected by scale.
 @export var GridSize:Vector2i	= Vector2i(10,10)
+@export var GridRect:Rect2i = Rect2i(Vector2i.ZERO,Vector2i.ONE)
 
 ## If true, TileSize and GridSize properties will be automatically derrived from any TileMapLayer children.
 @export var AutoSize:bool = true
@@ -77,10 +78,24 @@ var _startPoint:Vector2i
 
 
 func _generate_flow_field_btn():
+	if not _data_mutex:
+		_data_mutex=Mutex.new()
+	if not _sp_mutex:
+		_sp_mutex = Mutex.new()
 	_update_tilemaps()
+	_data_mutex.lock()
 	_data = _initialize_grids()
+	_data_mutex.unlock()
+	_sp_mutex.lock()
 	_startPoint = _pix_to_tiles(Target.global_position)
-	_generate_flow_field()
+	_sp_mutex.unlock()
+	if _worker_thread and _worker_thread.is_alive():
+		_worker_thread.wait_to_finish()
+		_worker_thread=null
+	elif _worker_thread:
+		_worker_thread=null
+	_worker_thread=Thread.new()
+	_worker_thread.start(_generate_flow_field,Thread.PRIORITY_NORMAL)
 
 	
 ## Generates the FlowField (don't call directly)
@@ -181,9 +196,9 @@ func _on_flow_field_update(dta:FlowFieldData):
 ## Initializes FlowFieldData objects to default values and proper dimensions.
 func _initialize_grids()->FlowFieldData:
 	var ffd = FlowFieldData.new()
-	for y in range(0, GridSize.y):
-		for x in range(0,GridSize.x):
-			var coords = Vector2i(x,y)
+	for y in range(0, GridRect.size.y):
+		for x in range(0,GridRect.size.x):
+			var coords = GridRect.position +Vector2i(x,y)
 			ffd.FlowFieldDict[coords] = Vector2.ZERO
 			ffd.DistanceFieldDict[coords] = -1
 			var isWall:bool =false
@@ -227,7 +242,7 @@ func ResetGrids(ffd:FlowFieldData)->FlowFieldData:
 ## Populates the _tile_maps array and calculates GridSize and TileSize if AutoSize is enabled.
 func _update_tilemaps():
 	_tile_maps.clear()
-	var autoRect:Rect2i = Rect2i(0,0,1,1)
+	var autoRect:Rect2i = Rect2i(Vector2i.ZERO, Vector2i.ONE)
 	for child in get_children():
 		if child is TileMapLayer:
 			_tile_maps.append(child)
@@ -237,7 +252,7 @@ func _update_tilemaps():
 				var cRect = child.get_used_rect()
 				autoRect = autoRect.merge(cRect)
 	if AutoSize:
-		GridSize = autoRect.size
+		GridRect = autoRect
 
 func _get_configuration_warnings() -> PackedStringArray:
 	var warnings = []	
@@ -257,22 +272,23 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	#draw debugging data 
 	if Engine.is_editor_hint() and DrawDebug:
-		for y in range(0, GridSize.y):
-			for x in range(0, GridSize.x):
-				var cellrect := Rect2(x*TileSize.x,y*TileSize.y,TileSize.x,TileSize.y)
-				if len(_data.WallDict.keys())>0 and _data.WallDict[Vector2i(x,y)]:
+		for y in range(0, GridRect.size.y):
+			for x in range(0, GridRect.size.x):
+				var cellrect := Rect2(Vector2i(GridRect.position)+Vector2i(x,y)*TileSize,TileSize)
+				var coords:Vector2i=GridRect.position+Vector2i(x,y)
+				if len(_data.WallDict.keys())>0 and _data.WallDict[coords]:
 					draw_rect(cellrect, Color(1,0,0,0.25),true,0,false)
 				if len(_data.DistanceFieldDict.keys())>0:
-					var dist = _data.DistanceFieldDict[Vector2i(x,y)]
+					var dist = _data.DistanceFieldDict[coords]
 					var distColor = lerp(Color.GREEN, Color.RED,remap(float(dist),0,_data.MaxDistance,0,1))
 					distColor.a=0.25
 					draw_rect(cellrect,distColor,true)
-					draw_string(DebugFont,cellrect.get_center(),str(_data.DistanceFieldDict[Vector2i(x,y)]))
+					draw_string(DebugFont,cellrect.get_center(),str(_data.DistanceFieldDict[coords]))
 				draw_rect(cellrect, Color.BLUE,false,2,false)
 				if len(_data.FlowFieldDict.keys())>0:
-					var flowVec:Vector2 = _data.FlowFieldDict[Vector2i(x,y)]
+					var flowVec:Vector2 = _data.FlowFieldDict[coords]
 					draw_line(cellrect.get_center(), cellrect.get_center()+(flowVec*(TileSize.length()/2)), Color.GREEN,3,false)
-		var outline_rect := Rect2(Vector2.ZERO, Vector2(GridSize*TileSize))
+		var outline_rect := Rect2(GridRect.position*TileSize, Vector2(GridRect.size*TileSize))
 		draw_rect(outline_rect, Color.RED,false,4,false)
 
 ## Call this member when you want to recalculate the flow field during runtime.

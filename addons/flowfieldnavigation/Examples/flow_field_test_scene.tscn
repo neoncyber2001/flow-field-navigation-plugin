@@ -56,6 +56,7 @@ script = ExtResource("1_h6qyf")
 script = ExtResource("1_hmcff")
 Target = NodePath("../TargetSprite")
 GridSize = Vector2i(54, 27)
+GridRect = Rect2i(0, 0, 54, 27)
 DrawDebug = true
 metadata/_custom_type_script = "uid://cr6t5i57yaqlj"
 
